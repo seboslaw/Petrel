@@ -884,7 +884,9 @@ public struct PLCDirectoryClient: PLCClient, Sendable {
                   raw["nullified"] is Bool,
                   let createdAt = raw["createdAt"] as? String,
                   let createdAtDate = canonicalTimestampDate(createdAt),
-                  previousCreatedAt.map({ createdAtDate >= $0 }) ?? true else {
+                  // Not `Date >=`: the iOS 27.2 SDK back-deploys it, and the early 27.2 betas
+                  // lack the system's copy, so the call would jump to address 0.
+                  previousCreatedAt.map({ createdAtDate.timeIntervalSinceReferenceDate >= $0.timeIntervalSinceReferenceDate }) ?? true else {
                 throw PetrelPLCError.malformed("PLC audit entry is malformed")
             }
             let operationData = try JSONSerialization.data(

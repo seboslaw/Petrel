@@ -1230,7 +1230,10 @@ actor OAuthCore {
     func currentSession(for did: String) async -> Session? {
         let stored = try? await storage.getSession(for: did, bypassCache: true)
         guard let unpersisted = unpersistedSessions[did] else { return stored }
-        if let stored, stored.createdAt >= unpersisted.createdAt {
+        // Not `Date >=`: the iOS 27.2 SDK back-deploys it, and the early 27.2 betas lack the
+        // system's copy, so the call would jump to address 0.
+        if let stored,
+           stored.createdAt.timeIntervalSinceReferenceDate >= unpersisted.createdAt.timeIntervalSinceReferenceDate {
             unpersistedSessions.removeValue(forKey: did)
             return stored
         }
